@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-image: url("https://t4.ftcdn.net/jpg/02/29/68/87/360_F_229688726_NGvDW2D4NFvJBjeXTv9YEXuzzHXg0YVD.jpg");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: cover;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: #fff;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 4px #000;
+    }
+
+    #quiz-container {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+      padding: 30px;
+      max-width: 600px;
+      width: 90%;
+      text-align: left;
+      color: #fff;
+    }
+
+    .question {
+      font-size: 1.3rem;
+      margin-bottom: 15px;
+      font-weight: 600;
+    }
+
+    .options {
+      list-style: none;
+      padding: 0;
+      margin-bottom: 20px;
+    }
+
+    .options li {
+      margin-bottom: 10px;
+    }
+
+    .options input {
+      margin-right: 10px;
+      transform: scale(1.2);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 15px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background-color: rgba(255, 255, 255, 0.9);
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #d0d0d0;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #fill-input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    #fill-input::placeholder {
+      color: #ddd;
+    }
+
+    #result {
+      margin-top: 25px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 2rem;
+      }
+
+      button {
+        font-size: 0.9rem;
+      }
+
+      .question {
+        font-size: 1.1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="quiz-container">
+    <h1>QUIZ GAME</h1>
+    <div id="question-area"></div>
+    <div class="controls">
+      <button id="back-btn" disabled>Back</button>
+      <button id="next-btn">Next</button>
+    </div>
+    <div id="result" style="display: none;"></div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        type: 'single',
+        question: 'What is the capital of France?',
+        options: ['Berlin', 'Madrid', 'Paris', 'Rome'],
+        answer: 'Paris'
+      },
+      {
+        type: 'multi',
+        question: 'Select the prime numbers:',
+        options: ['2', '3', '4', '5'],
+        answer: ['2', '3', '5']
+      },
+      {
+        type: 'fill',
+        question: 'Fill in the blank: The ____ is the powerhouse of the cell.',
+        answer: 'mitochondria'
+      }
+    ];
+
+    let currentIndex = 0;
+    const userAnswers = new Array(questions.length).fill(null);
+
+    const questionArea = document.getElementById('question-area');
+    const nextBtn = document.getElementById('next-btn');
+    const backBtn = document.getElementById('back-btn');
+    const resultDiv = document.getElementById('result');
+
+    function loadQuestion() {
+      const q = questions[currentIndex];
+      questionArea.innerHTML = '';
+      resultDiv.style.display = 'none';
+
+      const qElem = document.createElement('div');
+      qElem.className = 'question';
+      qElem.textContent = q.question;
+      questionArea.appendChild(qElem);
+
+      const optsList = document.createElement('ul');
+      optsList.className = 'options';
+
+      if (q.type === 'single' || q.type === 'multi') {
+        q.options.forEach(opt => {
+          const li = document.createElement('li');
+          const input = document.createElement('input');
+          input.type = q.type === 'single' ? 'radio' : 'checkbox';
+          input.name = 'option';
+          input.value = opt;
+
+          const prev = userAnswers[currentIndex] || [];
+          if (q.type === 'single' && prev === opt) input.checked = true;
+          if (q.type === 'multi' && Array.isArray(prev) && prev.includes(opt)) input.checked = true;
+
+          li.appendChild(input);
+          li.appendChild(document.createTextNode(opt));
+          optsList.appendChild(li);
+        });
+      } else if (q.type === 'fill') {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = 'fill-input';
+        input.placeholder = "Type your answer here...";
+        if (userAnswers[currentIndex]) input.value = userAnswers[currentIndex];
+        optsList.appendChild(input);
+      }
+
+      questionArea.appendChild(optsList);
+      nextBtn.textContent = currentIndex < questions.length - 1 ? 'Next' : 'Submit';
+      backBtn.disabled = currentIndex === 0;
+    }
+
+    function saveAnswer() {
+      const q = questions[currentIndex];
+      if (q.type === 'single') {
+        const selected = document.querySelector('input[name="option"]:checked');
+        userAnswers[currentIndex] = selected ? selected.value : null;
+      } else if (q.type === 'multi') {
+        userAnswers[currentIndex] = Array.from(
+          document.querySelectorAll('input[type="checkbox"]:checked')
+        ).map(i => i.value);
+      } else if (q.type === 'fill') {
+        userAnswers[currentIndex] = document.getElementById('fill-input').value.trim();
+      }
+    }
+
+    function calculateScore() {
+      return questions.reduce((score, q, idx) => {
+        const ans = userAnswers[idx];
+        if (q.type === 'single' && ans === q.answer) return score + 1;
+        if (
+          q.type === 'multi' &&
+          Array.isArray(ans) &&
+          ans.length &&
+          ans.every(v => q.answer.includes(v)) &&
+          q.answer.every(a => ans.includes(a))
+        ) return score + 1;
+        if (q.type === 'fill' && ans.toLowerCase() === q.answer.toLowerCase()) return score + 1;
+        return score;
+      }, 0);
+    }
+
+    nextBtn.addEventListener('click', () => {
+      saveAnswer();
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    backBtn.addEventListener('click', () => {
+      saveAnswer();
+      if (currentIndex > 0) {
+        currentIndex--;
+        loadQuestion();
+      }
+    });
+
+    function showResult() {
+      questionArea.style.display = 'none';
+      document.querySelector('.controls').style.display = 'none';
+      resultDiv.style.display = 'block';
+      const score = calculateScore();
+      resultDiv.textContent = `🎉 Your score is ${score} out of ${questions.length}`;
+    }
+
+    loadQuestion();
+  </script>
+</body>
+</html>
